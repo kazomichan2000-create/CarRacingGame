@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Car Racing</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        #gameContainer {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #gameCanvas {
+            background: #2d2d2d;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Menu Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .game-title {
+            font-size: clamp(2rem, 8vw, 4rem);
+            font-weight: bold;
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .menu-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin: 10px;
+            text-align: center;
+        }
+
+        .menu-label {
+            color: #ffffff;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .car-selection {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .car-option {
+            width: 60px;
+            height: 80px;
+            border: 3px solid transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .car-option:hover {
+            transform: scale(1.1);
+            border-color: #00ff88;
+        }
+
+        .car-option.selected {
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        .car-preview {
+            width: 40px;
+            height: 60px;
+            border-radius: 5px;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00cc6a);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .high-score {
+            color: #ffd700;
+            font-size: 1.2rem;
+            margin-top: 15px;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 25px;
+            border-radius: 25px;
+        }
+
+        .speed-indicator {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00ff88;
+            font-size: 1rem;
+            z-index: 5;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 15px;
+        }
+
+        /* Touch Controls */
+        .touch-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 5;
+        }
+
+        .touch-btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 2rem;
+            user-select: none;
+            transition: all 0.1s ease;
+        }
+
+        .touch-btn:active {
+            background: rgba(0, 255, 136, 0.4);
+            transform: scale(0.95);
+        }
+
+        .game-over-score {
+            font-size: 2rem;
+            color: white;
+            margin: 20px 0;
+        }
+
+        .new-high-score {
+            color: #ffd700;
+            font-size: 1.5rem;
+            animation: bounce 0.5s ease infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        /* Sound toggle */
+        .sound-toggle {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 15;
+            background: rgba(0, 0, 0, 0.5);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            .btn {
+                padding: 12px 30px;
+                font-size: 1.1rem;
+            }
+            
+            .car-option {
+                width: 50px;
+                height: 70px;
+            }
+            
+            .car-preview {
+                width: 30px;
+                height: 50px;
+            }
+        }
+
+        /* Landscape specific */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .menu-section {
+                padding: 10px 20px;
+                margin: 5px;
+            }
+            
+            .game-title {
+                font-size: 2rem;
+                margin-bottom: 10px;
+            }
+            
+            .touch-controls {
+                bottom: 10px;
+            }
+            
+            .touch-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- Score Display (shown during game) -->
+        <div id="scoreDisplay" class="score-display hidden">
+            Score: <span id="currentScore">0</span>
+        </div>
+        <div id="speedIndicator" class="speed-indicator hidden">
+            Speed: <span id="currentSpeed">1</span>x
+        </div>
+        
+        <!-- Touch Controls (shown on mobile during game) -->
+        <div id="touchControls" class="touch-controls hidden">
+            <button class="touch-btn" id="btnLeft">◀</button>
+            <button class="touch-btn" id="btnRight">▶</button>
+        </div>
+        
+        <!-- Sound Toggle -->
+        <button id="soundToggle" class="sound-toggle">🔊</button>
+        
+        <!-- Start Menu -->
+        <div id="startMenu" class="overlay">
+            <h1 class="game-title">🏎️ Car Racing</h1>
+            
+            <div class="menu-section">
+                <p class="menu-label">Select Your Car</p>
+                <div class="car-selection" id="carSelection">
+                    <!-- Cars will be added by JavaScript -->
+                </div>
+            </div>
+            
+            <button id="startBtn" class="btn btn-primary">START GAME</button>
+            
+            <div class="high-score">
+                🏆 High Score: <span id="menuHighScore">0</span>
+            </div>
+            
+            <p style="color: #888; margin-top: 20px; font-size: 0.9rem;">
+                Use Arrow Keys / WASD or Touch Controls
+            </p>
+        </div>
+        
+        <!-- Game Over Menu -->
+        <div id="gameOverMenu" class="overlay hidden">
+            <h1 class="game-title" style="color: #ff4444;">Game Over</h1>
+            
+            <div class="game-over-score">
+                Your Score: <span id="finalScore">0</span>
+            </div>
+            
+            <div id="newHighScoreText" class="new-high-score hidden">
+                🎉 New High Score! 🎉
+            </div>
+            
+            <div class="high-score">
+                🏆 High Score: <span id="gameOverHighScore">0</span>
+            </div>
+            
+            <button id="restartBtn" class="btn btn-primary">PLAY AGAIN</button>
+            <button id="menuBtn" class="btn btn-secondary">MAIN MENU</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Car Racing Game
+         * A responsive 2D racing game with touch and keyboard controls
+         */
+
+        // ==================== CONFIGURATION ====================
+        const CONFIG = {
+            INITIAL_SPEED: 5,
+            SPEED_INCREMENT: 0.001,
+            MAX_SPEED: 15,
+            PLAYER_SPEED: 6,
+            OBSTACLE_SPAWN_RATE: 0.02,
+            MIN_OBSTACLE_GAP: 150,
+            ROAD_LINE_HEIGHT: 40,
+            ROAD_LINE_GAP: 30,
+            SCORE_MULTIPLIER: 10
+        };
+
+        // Car color options
+        const CAR_COLORS = [
+            { primary: '#ff4444', secondary: '#cc0000', accent: '#ffff00' },
+            { primary: '#4444ff', secondary: '#0000cc', accent: '#00ffff' },
+            { primary: '#44ff44', secondary: '#00cc00', accent: '#ffffff' },
+            { primary: '#ff44ff', secondary: '#cc00cc', accent: '#ffff00' },
+            { primary: '#ffaa00', secondary: '#cc8800', accent: '#ffffff' },
+            { primary: '#00ffff', secondary: '#00cccc', accent: '#ff00ff' }
+        ];
+
+        // ==================== GAME STATE ====================
+        const gameState = {
+            isRunning: false,
+            isPaused: false,
+            score: 0,
+            highScore: parseInt(localStorage.getItem('carRacingHighScore')) || 0,
+            currentSpeed: CONFIG.INITIAL_SPEED,
+            selectedCarIndex: 0,
+            soundEnabled: true,
+            isMobile: false,
+            isLandscape: false
+        };
+
+        // ==================== DOM ELEMENTS ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startMenu = document.getElementById('startMenu');
+        const gameOverMenu = document.getElementById('gameOverMenu');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const speedIndicator = document.getElementById('speedIndicator');
+        const touchControls = document.getElementById('touchControls');
+        const soundToggle = document.getElementById('soundToggle');
+        const carSelection = document.getElementById('carSelection');
+
+        // ==================== AUDIO SYSTEM ====================
+        const AudioSystem = {
+            audioContext: null,
+            
+            init() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.log('Audio not supported');
+                }
+            },
+            
+            playTone(frequency, duration, type = 'sine', volume = 0.3) {
+                if (!this.audioContext || !gameState.soundEnabled) return;
+                
+                try {
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.frequency.value = frequency;
+                    oscillator.type = type;
+                    gainNode.gain.setValueAtTime(volume, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start();
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                } catch (e) {}
+            },
+            
+            playEngine() {
+                this.playTone(80 + gameState.currentSpeed * 5, 0.1, 'sawtooth', 0.05);
+            },
+            
+            playCrash() {
+                this.playTone(150, 0.3, 'square', 0.4);
+                setTimeout(() => this.playTone(100, 0.2, 'square', 0.3), 100);
+                setTimeout(() => this.playTone(60, 0.3, 'square', 0.2), 200);
+            },
+            
+            playScore() {
+                this.playTone(880, 0.1, 'sine', 0.2);
+            }
+        };
+
+        // ==================== GAME OBJECTS ====================
+        let player = null;
+        let obstacles = [];
+        let roadLines = [];
+        let roadMarkers = [];
+
+        // Player car class
+        class PlayerCar {
+            constructor(x, y, colorScheme) {
+                this.x = x;
+                this.y = y;
+                this.width = 50;
+                this.height = 80;
+                this.colors = colorScheme;
+                this.targetX = x;
+            }
+            
+            update(roadBounds) {
+                // Smooth movement towards target
+                const diff = this.targetX - this.x;
+                this.x += diff * 0.15;
+                
+                // Keep within road bounds
+                const halfWidth = this.width / 2;
+                this.x = Math.max(roadBounds.left + halfWidth + 10, 
+                         Math.min(roadBounds.right - halfWidth - 10, this.x));
+            }
+            
+            moveLeft() {
+                this.targetX -= CONFIG.PLAYER_SPEED * 8;
+            }
+            
+            moveRight() {
+                this.targetX += CONFIG.PLAYER_SPEED * 8;
+            }
+            
+            draw(ctx) {
+                const x = this.x - this.width / 2;
+                const y = this.y - this.height / 2;
+                
+                // Car shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 5, this.y + this.height / 2 + 5, this.width / 2, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Main body
+                ctx.fillStyle = this.colors.primary;
+                ctx.beginPath();
+                ctx.roundRect(x + 5, y + 10, this.width - 10, this.height - 15, 8);
+                ctx.fill();
+                
+                // Hood
+                ctx.fillStyle = this.colors.secondary;
+                ctx.beginPath();
+                ctx.roundRect(x + 8, y + 5, this.width - 16, 30, [8, 8, 3, 3]);
+                ctx.fill();
+                
+                // Windshield
+                ctx.fillStyle = '#87CEEB';
+                ctx.beginPath();
+                ctx.roundRect(x + 10, y + 25, this.width - 20, 20, 3);
+                ctx.fill();
+                
+                // Roof
+                ctx.fillStyle = this.colors.primary;
+                ctx.beginPath();
+                ctx.roundRect(x + 8, y + 40, this.width - 16, 25, 3);
+                ctx.fill();
+                
+                // Rear windshield
+                ctx.fillStyle = '#87CEEB';
+                ctx.beginPath();
+                ctx.roundRect(x + 12, y + 55, this.width - 24, 12, 2);
+                ctx.fill();
+                
+                // Wheels
+                ctx.fillStyle = '#333';
+                ctx.fillRect(x - 2, y + 15, 8, 20);
+                ctx.fillRect(x + this.width - 6, y + 15, 8, 20);
+                ctx.fillRect(x - 2, y + 50, 8, 20);
+                ctx.fillRect(x + this.width - 6, y + 50, 8, 20);
+                
+                // Headlights
+                ctx.fillStyle = this.colors.accent;
+                ctx.beginPath();
+                ctx.arc(x + 12, y + 8, 4, 0, Math.PI * 2);
+                ctx.arc(x + this.width - 12, y + 8, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Taillights
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(x + 8, y + this.height - 8, 8, 4);
+                ctx.fillRect(x + this.width - 16, y + this.height - 8, 8, 4);
+            }
+            
+            getBounds() {
+                return {
+                    left: this.x - this.width / 2 + 5,
+                    right: this.x + this.width / 2 - 5,
+                    top: this.y - this.height / 2 + 5,
+                    bottom: this.y + this.height / 2 - 5
+                };
+            }
+        }
+
+        // Obstacle car class
+        class ObstacleCar {
+            constructor(x, y, colorScheme) {
+                this.x = x;
+                this.y = y;
+                this.width = 45;
+                this.height = 75;
+                this.colors = colorScheme;
+                this.passed = false;
+            }
+            
+            update(speed) {
+                this.y += speed;
+            }
+            
+            draw(ctx) {
+                const x = this.x - this.width / 2;
+                const y = this.y - this.height / 2;
+                
+                // Car shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(this.x + 3, this.y + this.height / 2 + 3, this.width / 2, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Main body
+                ctx.fillStyle = this.colors.primary;
+                ctx.beginPath();
+                ctx.roundRect(x + 4, y + 8, this.width - 8, this.height - 12, 6);
+                ctx.fill();
+                
+                // Roof section
+                ctx.fillStyle = this.colors.secondary;
+                ctx.beginPath();
+                ctx.roundRect(x + 6, y + 25, this.width - 12, 30, 4);
+                ctx.fill();
+                
+                // Windshields
+                ctx.fillStyle = '#5f9ea0';
+                ctx.beginPath();
+                ctx.roundRect(x + 8, y + 28, this.width - 16, 12, 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.roundRect(x + 8, y + 42, this.width - 16, 10, 2);
+                ctx.fill();
+                
+                // Wheels
+                ctx.fillStyle = '#222';
+                ctx.fillRect(x - 1, y + 12, 6, 16);
+                ctx.fillRect(x + this.width - 5, y + 12, 6, 16);
+                ctx.fillRect(x - 1, y + 45, 6, 16);
+                ctx.fillRect(x + this.width - 5, y + 45, 6, 16);
+                
+                // Headlights (at back since coming towards player)
+                ctx.fillStyle = '#ff3333';
+                ctx.fillRect(x + 6, y + 5, 6, 3);
+                ctx.fillRect(x + this.width - 12, y + 5, 6, 3);
+            }
+            
+            getBounds() {
+                return {
+                    left: this.x - this.width / 2 + 3,
+                    right: this.x + this.width / 2 - 3,
+                    top: this.y - this.height / 2 + 3,
+                    bottom: this.y + this.height / 2 - 3
+                };
+            }
+            
+            isOffScreen(canvasHeight) {
+                return this.y - this.height / 2 > canvasHeight;
+            }
+        }
+
+        // Road line class
+        class RoadLine {
+            constructor(y, height) {
+                this.y = y;
+                this.height = height;
+            }
+            
+            update(speed) {
+                this.y += speed;
+            }
+            
+            reset(y) {
+                this.y = y;
+            }
+        }
+
+        // ==================== GAME INITIALIZATION ====================
+        function initGame() {
+            // Detect mobile
+            gameState.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) 
+                                || 'ontouchstart' in window;
+            
+            // Initialize audio
+            AudioSystem.init();
+            
+            // Setup car selection
+            setupCarSelection();
+            
+            // Update high score display
+            updateHighScoreDisplay();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Handle resize
+            handleResize();
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(handleResize, 100);
+            });
+            
+            // Initial render
+            drawStartScreen();
+        }
+
+        function setupCarSelection() {
+            carSelection.innerHTML = '';
+            CAR_COLORS.forEach((colors, index) => {
+                const option = document.createElement('div');
+                option.className = `car-option ${index === 0 ? 'selected' : ''}`;
+                option.innerHTML = `<div class="car-preview" style="background: linear-gradient(180deg, ${colors.secondary} 0%, ${colors.primary} 50%, ${colors.secondary} 100%); border-radius: 5px 5px 3px 3px;"></div>`;
+                option.addEventListener('click', () => selectCar(index));
+                carSelection.appendChild(option);
+            });
+        }
+
+        function selectCar(index) {
+            gameState.selectedCarIndex = index;
+            document.querySelectorAll('.car-option').forEach((el, i) => {
+                el.classList.toggle('selected', i === index);
+            });
+        }
+
+        function handleResize() {
+            const container = document.getElementById('gameContainer');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            gameState.isLandscape = containerWidth > containerHeight;
+            
+            // Calculate canvas size based on orientation
+            let canvasWidth, canvasHeight;
+            
+            if (gameState.isLandscape) {
+                // Landscape: wider road
+                canvasHeight = Math.min(containerHeight - 20, 600);
+                canvasWidth = Math.min(containerWidth - 20, canvasHeight * 1.2);
+            } else {
+                // Portrait: taller road
+                canvasWidth = Math.min(containerWidth - 20, 400);
+                canvasHeight = Math.min(containerHeight - 100, canvasWidth * 1.8);
+            }
+            
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            
+            // Reinitialize game objects if game is running
+            if (gameState.isRunning) {
+                initGameObjects();
+            }
+        }
+
+        function initGameObjects() {
+            const roadWidth = canvas.width * 0.7;
+            const roadLeft = (canvas.width - roadWidth) / 2;
+            const roadRight = roadLeft + roadWidth;
+            
+            // Initialize player
+            player = new PlayerCar(
+                canvas.width / 2,
+                canvas.height - 100,
+                CAR_COLORS[gameState.selectedCarIndex]
+            );
+            player.targetX = player.x;
+            
+            // Initialize road lines
+            roadLines = [];
+            const totalLines = Math.ceil(canvas.height / (CONFIG.ROAD_LINE_HEIGHT + CONFIG.ROAD_LINE_GAP)) + 2;
+            for (let i = 0; i < totalLines; i++) {
+                roadLines.push(new RoadLine(
+                    i * (CONFIG.ROAD_LINE_HEIGHT + CONFIG.ROAD_LINE_GAP) - CONFIG.ROAD_LINE_HEIGHT,
+                    CONFIG.ROAD_LINE_HEIGHT
+                ));
+            }
+            
+            // Clear obstacles
+            obstacles = [];
+            
+            // Reset game state
+            gameState.score = 0;
+            gameState.currentSpeed = CONFIG.INITIAL_SPEED;
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        const keys = {};
+        let touchLeft = false;
+        let touchRight = false;
+
+        function setupEventListeners() {
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                keys[e.key.toLowerCase()] = true;
+                keys[e.code] = true;
+                
+                // Prevent scrolling with arrow keys
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                    e.preventDefault();
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+                keys[e.code] = false;
+            });
+            
+            // Touch controls
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            
+            // Left button
+            btnLeft.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                touchLeft = true;
+            });
+            btnLeft.addEventListener('touchend', () => touchLeft = false);
+            btnLeft.addEventListener('touchcancel', () => touchLeft = false);
+            
+            // Right button
+            btnRight.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                touchRight = true;
+            });
+            btnRight.addEventListener('touchend', () => touchRight = false);
+            btnRight.addEventListener('touchcancel', () => touchRight = false);
+            
+            // Mouse support for touch buttons
+            btnLeft.addEventListener('mousedown', () => touchLeft = true);
+            btnLeft.addEventListener('mouseup', () => touchLeft = false);
+            btnLeft.addEventListener('mouseleave', () => touchLeft = false);
+            
+            btnRight.addEventListener('mousedown', () => touchRight = true);
+            btnRight.addEventListener('mouseup', () => touchRight = false);
+            btnRight.addEventListener('mouseleave', () => touchRight = false);
+            
+            // Menu buttons
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('menuBtn').addEventListener('click', showMainMenu);
+            
+            // Sound toggle
+            soundToggle.addEventListener('click', toggleSound);
+            
+            // Resume audio context on user interaction
+            document.addEventListener('click', () => {
+                if (AudioSystem.audioContext && AudioSystem.audioContext.state === 'suspended') {
+                    AudioSystem.audioContext.resume();
+                }
+            }, { once: true });
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            soundToggle.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ==================== GAME LOOP ====================
+        let lastTime = 0;
+        let animationId = null;
+
+        function startGame() {
+            // Hide menus
+            startMenu.classList.add('hidden');
+            gameOverMenu.classList.add('hidden');
+            
+            // Show game UI
+            scoreDisplay.classList.remove('hidden');
+            speedIndicator.classList.remove('hidden');
+            
+            // Show touch controls on mobile
+            if (gameState.isMobile) {
+                touchControls.classList.remove('hidden');
+            }
+            
+            // Initialize game
+            gameState.isRunning = true;
+            initGameObjects();
+            
+            // Start game loop
+            lastTime = performance.now();
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+
+        function gameLoop(currentTime = performance.now()) {
+            if (!gameState.isRunning) return;
+            
+            const deltaTime = (currentTime - lastTime) / 16.67; // Normalize to ~60fps
+            lastTime = currentTime;
+            
+            update(deltaTime);
+            render();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function update(deltaTime) {
+            const speed = gameState.currentSpeed * deltaTime;
+            
+            // Get road bounds
+            const roadWidth = canvas.width * 0.7;
+            const roadLeft = (canvas.width - roadWidth) / 2;
+            const roadRight = roadLeft + roadWidth;
+            const roadBounds = { left: roadLeft, right: roadRight };
+            
+            // Handle input
+            if (keys['arrowleft'] || keys['ArrowLeft'] || keys['a'] || touchLeft) {
+                player.moveLeft();
+            }
+            if (keys['arrowright'] || keys['ArrowRight'] || keys['d'] || touchRight) {
+                player.moveRight();
+            }
+            
+            // Update player
+            player.update(roadBounds);
+            
+            // Update road lines
+            roadLines.forEach(line => {
+                line.update(speed);
+                if (line.y > canvas.height) {
+                    line.y = -CONFIG.ROAD_LINE_HEIGHT;
+                }
+            });
+            
+            // Spawn obstacles
+            if (Math.random() < CONFIG.OBSTACLE_SPAWN_RATE * deltaTime) {
+                spawnObstacle(roadBounds);
+            }
+            
+            // Update obstacles
+            obstacles.forEach(obstacle => {
+                obstacle.update(speed);
+                
+                // Check if passed for scoring
+                if (!obstacle.passed && obstacle.y > player.y) {
+                    obstacle.passed = true;
+                    gameState.score += Math.floor(gameState.currentSpeed);
+                    AudioSystem.playScore();
+                }
+            });
+            
+            // Remove off-screen obstacles
+            obstacles = obstacles.filter(obs => !obs.isOffScreen(canvas.height));
+            
+            // Check collisions
+            if (checkCollisions()) {
+                gameOver();
+                return;
+            }
+            
+            // Increase speed over time
+            if (gameState.currentSpeed < CONFIG.MAX_SPEED) {
+                gameState.currentSpeed += CONFIG.SPEED_INCREMENT * deltaTime;
+            }
+            
+            // Update score based on distance
+            gameState.score += deltaTime * 0.5;
+            
+            // Update UI
+            document.getElementById('currentScore').textContent = Math.floor(gameState.score);
+            document.getElementById('currentSpeed').textContent = gameState.currentSpeed.toFixed(1);
+            
+            // Play engine sound occasionally
+            if (Math.random() < 0.1) {
+                AudioSystem.playEngine();
+            }
+        }
+
+        function spawnObstacle(roadBounds) {
+            // Check minimum gap from existing obstacles
+            const lastObstacle = obstacles[obstacles.length - 1];
+            if (lastObstacle && lastObstacle.y < CONFIG.MIN_OBSTACLE_GAP) {
+                return;
+            }
+            
+            // Calculate lane positions
+            const laneWidth = (roadBounds.right - roadBounds.left) / 3;
+            const lanes = [
+                roadBounds.left + laneWidth * 0.5,
+                roadBounds.left + laneWidth * 1.5,
+                roadBounds.left + laneWidth * 2.5
+            ];
+            
+            // Pick random lane
+            const lane = lanes[Math.floor(Math.random() * lanes.length)];
+            
+            // Pick random color (different from player)
+            let colorIndex;
+            do {
+                colorIndex = Math.floor(Math.random() * CAR_COLORS.length);
+            } while (colorIndex === gameState.selectedCarIndex);
+            
+            obstacles.push(new ObstacleCar(lane, -50, CAR_COLORS[colorIndex]));
+        }
+
+        function checkCollisions() {
+            const playerBounds = player.getBounds();
+            
+            for (const obstacle of obstacles) {
+                const obstacleBounds = obstacle.getBounds();
+                
+                if (playerBounds.left < obstacleBounds.right &&
+                    playerBounds.right > obstacleBounds.left &&
+                    playerBounds.top < obstacleBounds.bottom &&
+                    playerBounds.bottom > obstacleBounds.top) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function render() {
+            // Clear canvas
+            ctx.fillStyle = '#1a5f1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw road
+            const roadWidth = canvas.width * 0.7;
+            const roadLeft = (canvas.width - roadWidth) / 2;
+            
+            // Road base
+            ctx.fillStyle = '#333';
+            ctx.fillRect(roadLeft, 0, roadWidth, canvas.height);
+            
+            // Road edges
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(roadLeft - 5, 0, 5, canvas.height);
+            ctx.fillRect(roadLeft + roadWidth, 0, 5, canvas.height);
+            
+            // White edge lines
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(roadLeft, 0, 3, canvas.height);
+            ctx.fillRect(roadLeft + roadWidth - 3, 0, 3, canvas.height);
+            
+            // Center lines (dashed)
+            ctx.fillStyle = '#ffff00';
+            roadLines.forEach(line => {
+                ctx.fillRect(canvas.width / 2 - 3, line.y, 6, line.height);
+            });
+            
+            // Lane dividers
+            const laneWidth = roadWidth / 3;
+            ctx.fillStyle = '#ffffff';
+            roadLines.forEach(line => {
+                ctx.fillRect(roadLeft + laneWidth - 2, line.y, 4, line.height * 0.6);
+                ctx.fillRect(roadLeft + laneWidth * 2 - 2, line.y, 4, line.height * 0.6);
+            });
+            
+            // Draw obstacles
+            obstacles.forEach(obstacle => obstacle.draw(ctx));
+            
+            // Draw player
+            player.draw(ctx);
+        }
+
+        function drawStartScreen() {
+            ctx.fillStyle = '#1a5f1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const roadWidth = canvas.width * 0.7;
+            const roadLeft = (canvas.width - roadWidth) / 2;
+            
+            ctx.fillStyle = '#333';
+            ctx.fillRect(roadLeft, 0, roadWidth, canvas.height);
+            
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(roadLeft - 5, 0, 5, canvas.height);
+            ctx.fillRect(roadLeft + roadWidth, 0, 5, canvas.height);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(roadLeft, 0, 3, canvas.height);
+            ctx.fillRect(roadLeft + roadWidth - 3, 0, 3, canvas.height);
+        }
+
+        // ==================== GAME OVER ====================
+        function gameOver() {
+            gameState.isRunning = false;
+            
+            // Play crash sound
+            AudioSystem.playCrash();
+            
+            // Cancel animation
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Hide game UI
+            scoreDisplay.classList.add('hidden');
+            speedIndicator.classList.add('hidden');
+            touchControls.classList.add('hidden');
+            
+            // Check high score
+            const finalScore = Math.floor(gameState.score);
+            const isNewHighScore = finalScore > gameState.highScore;
+            
+            if (isNewHighScore) {
+                gameState.highScore = finalScore;
+                localStorage.setItem('carRacingHighScore', gameState.highScore);
+            }
+            
+            // Update game over screen
+            document.getElementById('finalScore').textContent = finalScore;
+            document.getElementById('gameOverHighScore').textContent = gameState.highScore;
+            document.getElementById('newHighScoreText').classList.toggle('hidden', !isNewHighScore);
+            
+            // Show game over menu
+            gameOverMenu.classList.remove('hidden');
+        }
+
+        function showMainMenu() {
+            gameOverMenu.classList.add('hidden');
+            startMenu.classList.remove('hidden');
+            updateHighScoreDisplay();
+            drawStartScreen();
+        }
+
+        function updateHighScoreDisplay() {
+            document.getElementById('menuHighScore').textContent = gameState.highScore;
+        }
+
+        // ==================== START THE GAME ====================
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
